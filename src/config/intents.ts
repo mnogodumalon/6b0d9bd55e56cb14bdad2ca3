@@ -20,6 +20,7 @@
 import type { ComponentType } from 'react';
 
 // <custom:intent-imports>
+import { IconClipboardPlus, IconTool, IconCircleCheck, IconFileInvoice, IconCash, IconKey } from '@tabler/icons-react';
 // </custom:intent-imports>
 
 export interface IntentLink {
@@ -42,6 +43,12 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
+  { path: '/intents/auftrag-annehmen', label: { de: 'Auftrag annehmen', en: 'Accept job' }, icon: IconClipboardPlus, description: 'Fahrzeug wählen, Auftrag mit Status Angenommen anlegen' },
+  { path: '/intents/position-erfassen', label: { de: 'Arbeit und Teile erfassen', en: 'Record work and parts' }, icon: IconTool, description: 'Arbeitszeit und verbaute Teile auf einem Auftrag erfassen' },
+  { path: '/intents/auftrag-fertigmelden', label: { de: 'Auftrag fertigmelden', en: 'Mark job as done' }, icon: IconCircleCheck, description: 'Offenen Auftrag auf Fertig setzen' },
+  { path: '/intents/rechnung-stellen', label: { de: 'Rechnung stellen', en: 'Issue invoice' }, icon: IconFileInvoice, description: 'Rechnung für einen fertigen Auftrag stellen' },
+  { path: '/intents/zahlung-erfassen', label: { de: 'Zahlung erfassen', en: 'Record payment' }, icon: IconCash, description: 'Offene Rechnung als bezahlt markieren' },
+  { path: '/intents/auftrag-abholen', label: { de: 'Fahrzeug übergeben', en: 'Hand over vehicle' }, icon: IconKey, description: 'Abgerechneten Auftrag auf Abgeholt setzen' },
   // </custom:intents>
 ];
 
@@ -52,7 +59,7 @@ export const INTENTS: IntentLink[] = [
  * purpose — a scaffold update resets it to false (self-healing if Phase 2
  * never ran).
  */
-export const INTENTS_PENDING = true;
+export const INTENTS_PENDING = false;
 
 /**
  * When the Phase-1 bundle was deployed (ISO, set by the service together with
