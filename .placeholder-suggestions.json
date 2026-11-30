@@ -1,0 +1,71 @@
+{
+  "MitarbeiterDialog.tsx": {
+    "vorname": "z. B. Thomas",
+    "nachname": "z. B. Brandl",
+    "stundensatz": "z. B. 65",
+    "email": "z. B. t.brandl@auto-brandl.de"
+  },
+  "KundenDialog.tsx": {
+    "vorname": "z. B. Thomas",
+    "nachname": "z. B. Brandl",
+    "firmenname": "z. B. Müller GmbH",
+    "email": "z. B. name@beispiel.de",
+    "strasse": "z. B. Hauptstraße",
+    "hausnummer": "z. B. 12a",
+    "plz": "z. B. 80331",
+    "ort": "z. B. München",
+    "notizen": "Besonderheiten zum Kunden"
+  },
+  "TeilebestandDialog.tsx": {
+    "artikelnummer": "z. B. BP-4711",
+    "bezeichnung": "z. B. Bremsbeläge vorne",
+    "hersteller": "z. B. Bosch, ATE",
+    "einkaufspreis": "z. B. 24,90",
+    "verkaufspreis": "z. B. 39,90",
+    "bestand": "z. B. 12",
+    "mindestbestand": "z. B. 4",
+    "lagerplatz": "z. B. Regal A3"
+  },
+  "FahrzeugeDialog.tsx": {
+    "kennzeichen": "z. B. M-AB 1234",
+    "marke": "z. B. Volkswagen",
+    "modell": "z. B. Golf VII",
+    "erstzulassung": "Wann wurde es zugelassen?",
+    "kilometerstand": "z. B. 85000",
+    "fahrgestellnummer": "z. B. WVWZZZ1KZAW123456",
+    "hu_faellig": "Wann ist die HU fällig?",
+    "halter": "Welcher Kunde?"
+  },
+  "AuftraegeDialog.tsx": {
+    "auftragsnummer": "z. B. AU-2026-001",
+    "fahrzeug": "Welches Fahrzeug?",
+    "kunde": "Welcher Kunde?",
+    "annahmedatum": "Wann wurde das Fahrzeug angenommen?",
+    "fertigstellungstermin": "Bis wann wird es fertig?",
+    "kundenwunsch": "Was soll gemacht werden?",
+    "mechaniker": "Welcher Mechaniker?",
+    "kilometerstand_annahme": "z. B. 85000",
+    "notizen": "Interne Hinweise zum Auftrag"
+  },
+  "PositionenDialog.tsx": {
+    "auftrag": "Welcher Auftrag?",
+    "bezeichnung": "z. B. Ölwechsel",
+    "menge": "z. B. 1",
+    "einzelpreis": "z. B. 49,90",
+    "gesamtpreis": "z. B. 99,80",
+    "mechaniker": "Welcher Mechaniker?",
+    "dauer_stunden": "z. B. 1,5",
+    "teil": "Welches Teil?"
+  },
+  "RechnungenDialog.tsx": {
+    "rechnungsnummer": "z. B. RE-2026-001",
+    "auftrag": "Welcher Auftrag?",
+    "kunde": "Welcher Kunde?",
+    "rechnungsdatum": "Wann wurde sie ausgestellt?",
+    "faelligkeit": "Bis wann fällig?",
+    "nettobetrag": "z. B. 250,00",
+    "mwst": "z. B. 47,50",
+    "bruttobetrag": "z. B. 297,50",
+    "zahlungseingang": "Wann wurde bezahlt?"
+  }
+}

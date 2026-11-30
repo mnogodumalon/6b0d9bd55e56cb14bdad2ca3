@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "Mitarbeiter": {
+      "placeholders_set": 4,
+      "defaults_keys": [
+        "status"
+      ],
+      "computed_keys": [],
+      "reason": "Mitarbeiter ist reiner Stammdatensatz ohne Datumspaare oder Mengen, daher keine Formel; Status startet als Aktiv."
+    },
+    "Kunden": {
+      "placeholders_set": 9,
+      "defaults_keys": [
+        "kundentyp"
+      ],
+      "computed_keys": [],
+      "reason": "Reine Stammdaten ohne numerische Felder, daher keine Formeln."
+    },
+    "Teilebestand": {
+      "placeholders_set": 8,
+      "defaults_keys": [],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da Preise und Bestände unabhängige Stammdaten ohne Rechenkette sind."
+    },
+    "Fahrzeuge": {
+      "placeholders_set": 8,
+      "defaults_keys": [],
+      "computed_keys": [],
+      "reason": "Reine Stammdaten ohne numerische Kette, daher keine Formeln und keine sinnvollen Standardwerte."
+    },
+    "Aufträge": {
+      "placeholders_set": 9,
+      "defaults_keys": [
+        "annahmedatum",
+        "fertigstellungstermin",
+        "status"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formel, da kein Mengen- oder Stundenfeld existiert, mit dem der Stundensatz des Mechanikers multipliziert werden könnte, und Annahme- und Fertigstellungsdatum keine Dauer-Berechnung erfordern."
+    },
+    "Positionen": {
+      "placeholders_set": 8,
+      "defaults_keys": [
+        "menge"
+      ],
+      "computed_keys": [],
+      "reason": "Gesamtpreis ist Menge mal Einzelpreis; Menge hat keinen Default-Konflikt, da sie nicht berechnet wird, und weitere Berechnungen wären abhängig von der Positionsart (Fallunterscheidung) und entfallen."
+    },
+    "Rechnungen": {
+      "placeholders_set": 9,
+      "defaults_keys": [
+        "rechnungsdatum",
+        "faelligkeit",
+        "status"
+      ],
+      "computed_keys": [],
+      "reason": "Brutto ist Netto plus MwSt (beide in Euro); die Zahlungsfrist ergibt sich aus dem Rechnungsdatum, und die Auftragsfelder liefern keinen passenden Preis."
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "pages": {
+    "en": {
+      "Alle": "All",
+      "Alle Teile sind ausreichend vorrätig.": "All parts are sufficiently in stock.",
+      "Auftrag annehmen": "Accept job",
+      "Bestand pflegen": "Update stock",
+      "Bestand {0}": "Stock {0}",
+      "Die Werkstatt ist leer — Zeit für den nächsten Auftrag.": "The workshop is empty — time for the next job.",
+      "Fertigmelden": "Mark as ready",
+      "Filter zurücksetzen": "Reset filters",
+      "HU abgelaufen": "Inspection expired",
+      "HU bald fällig": "Inspection due soon",
+      "HU heute": "Inspection today",
+      "HU in den nächsten 60 Tagen": "Inspection in the next 60 days",
+      "HU in {0} Tagen": "Inspection in {0} days",
+      "Heute fertig zu machen: {0}.": "To finish today: {0}.",
+      "Heute fällig": "Due today",
+      "In der Werkstatt: {0} — alles im Zeitplan.": "In the workshop: {0} — all on schedule.",
+      "Keine HU in den nächsten 60 Tagen fällig.": "No inspections due in the next 60 days.",
+      "Keine offenen Rechnungen — alles bezahlt.": "No open invoices — all paid.",
+      "Mechaniker": "Mechanic",
+      "Offen": "Open",
+      "Offene Rechnungen": "Open invoices",
+      "Offene Rechnungen nach Fälligkeit": "Open invoices by due date",
+      "Rechnung stellen": "Create invoice",
+      "Status im Datensatz ändern": "Change status in record",
+      "Teile unter Mindestbestand": "Parts below minimum stock",
+      "Zahlung erfassen": "Record payment",
+      "{0} ist überfällig — der Fertigstellungstermin ist verstrichen.": "{0} is overdue — the completion date has passed.",
+      "{0} — Status wird aktualisiert": "{0} — updating status",
+      "Überfällig": "Overdue",
+      "Überfällige zeigen": "Show overdue",
+      "Übergeben": "Hand over",
+      "überfällig: {0} — zuerst fällig war {1}.": "overdue: {0} — earliest due was {1}."
+    }
+  },
+  "v": 1
+}

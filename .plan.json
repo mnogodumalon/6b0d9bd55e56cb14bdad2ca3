@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Die Anwendung begleitet jeden Auftrag der Werkstatt von der Annahme bis zur Rechnung. Das Büro legt Kunden und Fahrzeuge an, nimmt Aufträge mit fortlaufender Nummer pro Jahr (A-2026-001) an und stellt Rechnungen (R-2026-001) aus den Positionen des Auftrags. Mechaniker sehen ihre Aufträge, tragen Arbeitszeit und verbaute Teile ein und setzen den Auftrag auf fertig. Beim Verbauen eines Teils sinkt der Bestand automatisch, der Chef pflegt Teilepreise und Stundensätze. Alle Beziehungen werden nur in einer Richtung gespeichert.",
+    "outside_users": [],
+    "roles": [
+      "Annahme (Büro)",
+      "Mechaniker",
+      "Chef"
+    ],
+    "main_tasks": [
+      "Auftrag annehmen",
+      "Arbeit und Teile auf einem Auftrag erfassen",
+      "Auftrag fertigmelden",
+      "Rechnung stellen",
+      "Teilebestand und Preise pflegen"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Annahme (Büro)",
+        "role": "standard",
+        "apps": [
+          "kunden",
+          "fahrzeuge",
+          "auftraege",
+          "positionen",
+          "rechnungen",
+          "mitarbeiter",
+          "teilebestand"
+        ]
+      },
+      {
+        "persona": "Mechaniker",
+        "role": "standard",
+        "apps": [
+          "auftraege",
+          "positionen",
+          "teilebestand",
+          "fahrzeuge",
+          "mitarbeiter"
+        ]
+      },
+      {
+        "persona": "Chef",
+        "role": "administrator",
+        "apps": [
+          "mitarbeiter",
+          "kunden",
+          "fahrzeuge",
+          "auftraege",
+          "positionen",
+          "teilebestand",
+          "rechnungen"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "auftrag-annehmen",
+      "label": {
+        "de": "Auftrag annehmen",
+        "en": "Accept job"
+      },
+      "description": "Das Büro wählt das Fahrzeug, der Kunde ergibt sich daraus, und der Auftrag wird mit Status „Angenommen“ angelegt.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "auftraege",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "fahrzeug": "picked",
+            "kunde": "derived:from_pick:fahrzeuge.halter",
+            "annahmedatum": "derived:today",
+            "fertigstellungstermin": "user",
+            "kundenwunsch": "user",
+            "kilometerstand_annahme": "user",
+            "mechaniker": "picked",
+            "notizen": "user",
+            "status": "fixed:angenommen"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [
+        "auftraege.annahmedatum"
+      ],
+      "brief": "# Flow `auftrag-annehmen` — Auftrag annehmen\nDas Büro wählt das Fahrzeug, der Kunde ergibt sich daraus, und der Auftrag wird mit Status „Angenommen“ angelegt.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAuftragAnnehmenFlow } from '@/lib/journey/flows/AuftragAnnehmen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: fahrzeug, mechaniker), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Fahrzeug auswählen (Halter wird als Kunde übernommen)\n2. Kundenwunsch, Kilometerstand und zugesagten Fertigstellungstermin eintragen\n3. Zuständigen Mechaniker wählen\n4. Auftrag anlegen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `auftraege`:\n    - `fahrzeug`: from the record the user picks in this flow\n    - `kunde`: derived from the picked record's `fahrzeuge.halter` — never ask\n    - `annahmedatum`: derived: today() — set it in the plan step, never ask — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `auftragsnummer-vergeben` → `auftragsnummer` cannot be built without it\n    - `fertigstellungstermin`: the user enters it (bind it through the layer: form.field/…)\n    - `kundenwunsch`: the user enters it (bind it through the layer: form.field/…)\n    - `kilometerstand_annahme`: the user enters it (bind it through the layer: form.field/…)\n    - `mechaniker`: from the record the user picks in this flow\n    - `notizen`: the user enters it (bind it through the layer: form.field/…)\n    - `status`: fixed value `angenommen` — set it in the plan step's values, never ask\n\n## Reads\n- `fahrzeuge` columns kennzeichen, marke, modell, halter\n- `mitarbeiter` columns vorname, nachname, status\n\n## Success page\n- shows: `auftraege.auftragsnummer`, `auftraege.fahrzeug`, `auftraege.status`\n- next flows to offer: `position-erfassen`\n\n## Never write these — another flow or a tool owns them\n- `positionen.auftrag` (owner: intent `position-erfassen`)\n- `positionen.positionstyp` (owner: intent `position-erfassen`)\n- `positionen.menge` (owner: intent `position-erfassen`)\n- `positionen.mechaniker` (owner: intent `position-erfassen`)\n- `positionen.dauer_stunden` (owner: intent `position-erfassen`)\n- `positionen.teil` (owner: intent `position-erfassen`)\n- `positionen.einzelpreis` (owner: intent `position-erfassen`)\n- `positionen.bezeichnung` (owner: intent `position-erfassen`)\n- `rechnungen.auftrag` (owner: intent `rechnung-stellen`)\n- `rechnungen.kunde` (owner: intent `rechnung-stellen`)\n- `rechnungen.rechnungsdatum` (owner: intent `rechnung-stellen`)\n- `rechnungen.faelligkeit` (owner: intent `rechnung-stellen`)\n- `rechnungen.status` (owner: intent `rechnung-stellen`)\n- `rechnungen.zahlungseingang` (owner: intent `zahlung-erfassen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    },
+    {
+      "slug": "position-erfassen",
+      "label": {
+        "de": "Arbeit und Teile erfassen",
+        "en": "Record work and parts"
+      },
+      "description": "Mechaniker tragen auf einem offenen Auftrag mehrere Positionen ein: Arbeitszeit und verbaute Teile. Bezeichnung und Einzelpreis werden aus dem Teil vorbelegt und können geändert werden; der Einzelpreis ist immer Pflicht.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "positionen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "auftrag": "picked",
+            "positionstyp": "user",
+            "menge": "user",
+            "mechaniker": "picked",
+            "dauer_stunden": "user",
+            "teil": "picked",
+            "einzelpreis": "user:from_pick:teilebestand.verkaufspreis",
+            "bezeichnung": "user:from_pick:teilebestand.bezeichnung"
+          },
+          "multiple": true,
+          "needs": {
+            "gesamtpreis": [
+              "menge",
+              "einzelpreis"
+            ]
+          },
+          "defaults": []
+        }
+      ],
+      "required": [
+        "positionen.einzelpreis",
+        "positionen.menge"
+      ],
+      "brief": "# Flow `position-erfassen` — Arbeit und Teile erfassen\nMechaniker tragen auf einem offenen Auftrag mehrere Positionen ein: Arbeitszeit und verbaute Teile. Bezeichnung und Einzelpreis werden aus dem Teil vorbelegt und können geändert werden; der Einzelpreis ist immer Pflicht.\n\n## Your hook — import it, never rebuild what it owns\n`import { usePositionErfassenFlow } from '@/lib/journey/flows/PositionErfassen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: auftrag, mechaniker, teil), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offenen Auftrag auswählen\n2. Mehrere Positionen erfassen: Arbeit mit Dauer und Mechaniker, Teile aus dem Teilebestand mit Menge\n3. Bezeichnung und Einzelpreis aus dem Teil übernehmen, bei Bedarf ändern; bei Arbeit selbst eintragen\n4. Positionen speichern\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `positionen` — SEVERAL per run: `flow.lists.positionen` holds the entries (add/remove/edit), render the editor's fields inside `<ListEntries list={flow.lists.positionen}>` on their own step; the plan creates one record per entry:\n    - `auftrag`: from the record the user picks in this flow\n    - `positionstyp`: the user enters it (bind it through the layer: form.field/…)\n    - `menge`: the user enters it (bind it through the layer: form.field/…) — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): intent `position-erfassen` → `gesamtpreis`, tool `gesamtpreis-berechnen` → `gesamtpreis` cannot be built without it\n    - `mechaniker`: from the record the user picks in this flow\n    - `dauer_stunden`: the user enters it (bind it through the layer: form.field/…)\n    - `teil`: from the record the user picks in this flow\n    - `einzelpreis`: prefilled from the picked record's `teilebestand.verkaufspreis` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): intent `position-erfassen` → `gesamtpreis`, tool `gesamtpreis-berechnen` → `gesamtpreis` cannot be built without it\n    - `bezeichnung`: prefilled from the picked record's `teilebestand.bezeichnung` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n\n## Reads\n- `auftraege` columns auftragsnummer, fahrzeug, status\n- `teilebestand` columns artikelnummer, bezeichnung, verkaufspreis, bestand\n\n## Narrow these picks (the plan has no filter for them — J-3)\n- `mechaniker` picks `mitarbeiter`, but the plan calls 'status' its status field: pass `where: { mechaniker: r => … }` to the hook so the step offers only the records that belong here (the open ones, the ones of the picked parent) — never every record of every state\n\n## Success page\n- shows: `positionen.bezeichnung`, `positionen.gesamtpreis`\n- next flows to offer: `auftrag-fertigmelden`\n\n## Never write these — another flow or a tool owns them\n- `auftraege.fahrzeug` (owner: intent `auftrag-annehmen`)\n- `auftraege.kunde` (owner: intent `auftrag-annehmen`)\n- `auftraege.annahmedatum` (owner: intent `auftrag-annehmen`)\n- `auftraege.fertigstellungstermin` (owner: intent `auftrag-annehmen`)\n- `auftraege.kundenwunsch` (owner: intent `auftrag-annehmen`)\n- `auftraege.kilometerstand_annahme` (owner: intent `auftrag-annehmen`)\n- `auftraege.mechaniker` (owner: intent `auftrag-annehmen`)\n- `auftraege.notizen` (owner: intent `auftrag-annehmen`)\n- `auftraege.status` (owner: intent `auftrag-annehmen`)\n- `rechnungen.auftrag` (owner: intent `rechnung-stellen`)\n- `rechnungen.kunde` (owner: intent `rechnung-stellen`)\n- `rechnungen.rechnungsdatum` (owner: intent `rechnung-stellen`)\n- `rechnungen.faelligkeit` (owner: intent `rechnung-stellen`)\n- `rechnungen.status` (owner: intent `rechnung-stellen`)\n- `rechnungen.zahlungseingang` (owner: intent `zahlung-erfassen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    },
+    {
+      "slug": "auftrag-fertigmelden",
+      "label": {
+        "de": "Auftrag fertigmelden",
+        "en": "Mark job as done"
+      },
+      "description": "Der Mechaniker setzt einen offenen Auftrag auf „Fertig“.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "auftraege",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "fixed:fertig"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `auftrag-fertigmelden` — Auftrag fertigmelden\nDer Mechaniker setzt einen offenen Auftrag auf „Fertig“.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAuftragFertigmeldenFlow } from '@/lib/journey/flows/AuftragFertigmelden';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `auftraege`: `{...flow.picks.auftraege.select} {...flow.pick('auftraege')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Eigenen offenen Auftrag auswählen\n2. Auf „Fertig“ setzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `auftraege`:\n    - `status`: fixed value `fertig` — set it in the plan step's values, never ask\n\n## Reads\n- `auftraege` columns auftragsnummer, fahrzeug, mechaniker, status\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Fertigmeldung zurücknehmen“ sets status=in_arbeit\n- shows: `auftraege.auftragsnummer`, `auftraege.status`\n- next flows to offer: `rechnung-stellen`\n\n## Never write these — another flow or a tool owns them\n- `auftraege.fahrzeug` (owner: intent `auftrag-annehmen`)\n- `auftraege.kunde` (owner: intent `auftrag-annehmen`)\n- `auftraege.annahmedatum` (owner: intent `auftrag-annehmen`)\n- `auftraege.fertigstellungstermin` (owner: intent `auftrag-annehmen`)\n- `auftraege.kundenwunsch` (owner: intent `auftrag-annehmen`)\n- `auftraege.kilometerstand_annahme` (owner: intent `auftrag-annehmen`)\n- `auftraege.mechaniker` (owner: intent `auftrag-annehmen`)\n- `auftraege.notizen` (owner: intent `auftrag-annehmen`)\n- `positionen.auftrag` (owner: intent `position-erfassen`)\n- `positionen.positionstyp` (owner: intent `position-erfassen`)\n- `positionen.menge` (owner: intent `position-erfassen`)\n- `positionen.mechaniker` (owner: intent `position-erfassen`)\n- `positionen.dauer_stunden` (owner: intent `position-erfassen`)\n- `positionen.teil` (owner: intent `position-erfassen`)\n- `positionen.einzelpreis` (owner: intent `position-erfassen`)\n- `positionen.bezeichnung` (owner: intent `position-erfassen`)\n- `rechnungen.auftrag` (owner: intent `rechnung-stellen`)\n- `rechnungen.kunde` (owner: intent `rechnung-stellen`)\n- `rechnungen.rechnungsdatum` (owner: intent `rechnung-stellen`)\n- `rechnungen.faelligkeit` (owner: intent `rechnung-stellen`)\n- `rechnungen.status` (owner: intent `rechnung-stellen`)\n- `rechnungen.zahlungseingang` (owner: intent `zahlung-erfassen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    },
+    {
+      "slug": "rechnung-stellen",
+      "label": {
+        "de": "Rechnung stellen",
+        "en": "Issue invoice"
+      },
+      "description": "Das Büro stellt für einen fertigen Auftrag die Rechnung; der Auftrag wird auf „Abgerechnet“ gesetzt. Nummer und Beträge ergeben sich automatisch.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "rechnungen",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "auftrag": "picked",
+            "kunde": "derived:from_pick:auftraege.kunde",
+            "rechnungsdatum": "derived:today",
+            "faelligkeit": "user",
+            "status": "fixed:offen"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "auftraege",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "fixed:abgerechnet"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [
+        "rechnungen.auftrag",
+        "rechnungen.rechnungsdatum"
+      ],
+      "brief": "# Flow `rechnung-stellen` — Rechnung stellen\nDas Büro stellt für einen fertigen Auftrag die Rechnung; der Auftrag wird auf „Abgerechnet“ gesetzt. Nummer und Beträge ergeben sich automatisch.\n\n## Your hook — import it, never rebuild what it owns\n`import { useRechnungStellenFlow } from '@/lib/journey/flows/RechnungStellen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: auftrag), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `auftraege`: `{...flow.picks.auftraege.select} {...flow.pick('auftraege')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Fertigen Auftrag auswählen (Kunde wird übernommen)\n2. Fälligkeit eintragen\n3. Rechnung anlegen, Auftrag wird abgerechnet\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `rechnungen`:\n    - `auftrag`: from the record the user picks in this flow — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `rechnungsbetraege-berechnen` → `nettobetrag` cannot be built without it\n    - `kunde`: derived from the picked record's `auftraege.kunde` — never ask\n    - `rechnungsdatum`: derived: today() — set it in the plan step, never ask — **REQUIRED in this flow** (mark it required and validate it before the step advances, whatever the app's base view says): tool `rechnungsnummer-vergeben` → `rechnungsnummer` cannot be built without it\n    - `faelligkeit`: the user enters it (bind it through the layer: form.field/…)\n    - `status`: fixed value `offen` — set it in the plan step's values, never ask\n- updates `auftraege`:\n    - `status`: fixed value `abgerechnet` — set it in the plan step's values, never ask\n\n## Reads\n- `auftraege` columns auftragsnummer, fahrzeug, kunde, status\n\n## Checks BEFORE the write (block the submit with the message when they fail)\n- unique (field=`rechnungen.auftrag`) — message: „Für diesen Auftrag gibt es schon eine Rechnung.“\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Abrechnung zurücknehmen“ sets status=fertig\n- shows: `rechnungen.rechnungsnummer`, `rechnungen.bruttobetrag`\n- next flows to offer: `zahlung-erfassen`\n\n## Never write these — another flow or a tool owns them\n- `auftraege.fahrzeug` (owner: intent `auftrag-annehmen`)\n- `auftraege.kunde` (owner: intent `auftrag-annehmen`)\n- `auftraege.annahmedatum` (owner: intent `auftrag-annehmen`)\n- `auftraege.fertigstellungstermin` (owner: intent `auftrag-annehmen`)\n- `auftraege.kundenwunsch` (owner: intent `auftrag-annehmen`)\n- `auftraege.kilometerstand_annahme` (owner: intent `auftrag-annehmen`)\n- `auftraege.mechaniker` (owner: intent `auftrag-annehmen`)\n- `auftraege.notizen` (owner: intent `auftrag-annehmen`)\n- `positionen.auftrag` (owner: intent `position-erfassen`)\n- `positionen.positionstyp` (owner: intent `position-erfassen`)\n- `positionen.menge` (owner: intent `position-erfassen`)\n- `positionen.mechaniker` (owner: intent `position-erfassen`)\n- `positionen.dauer_stunden` (owner: intent `position-erfassen`)\n- `positionen.teil` (owner: intent `position-erfassen`)\n- `positionen.einzelpreis` (owner: intent `position-erfassen`)\n- `positionen.bezeichnung` (owner: intent `position-erfassen`)\n- `rechnungen.zahlungseingang` (owner: intent `zahlung-erfassen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    },
+    {
+      "slug": "zahlung-erfassen",
+      "label": {
+        "de": "Zahlung erfassen",
+        "en": "Record payment"
+      },
+      "description": "Das Büro markiert eine offene Rechnung als bezahlt und trägt den Zahlungseingang ein.",
+      "priority": "nice",
+      "writes": [
+        {
+          "entity": "rechnungen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "zahlungseingang": "user",
+            "status": "fixed:bezahlt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `zahlung-erfassen` — Zahlung erfassen\nDas Büro markiert eine offene Rechnung als bezahlt und trägt den Zahlungseingang ein.\n\n## Your hook — import it, never rebuild what it owns\n`import { useZahlungErfassenFlow } from '@/lib/journey/flows/ZahlungErfassen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `rechnungen`: `{...flow.picks.rechnungen.select} {...flow.pick('rechnungen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offene Rechnung auswählen\n2. Zahlungseingang eintragen\n3. Als bezahlt speichern\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `rechnungen`:\n    - `zahlungseingang`: the user enters it (bind it through the layer: form.field/…)\n    - `status`: fixed value `bezahlt` — set it in the plan step's values, never ask\n\n## Reads\n- `rechnungen` columns rechnungsnummer, kunde, bruttobetrag, faelligkeit\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Zahlung zurücknehmen“ sets status=offen\n- shows: `rechnungen.status`, `rechnungen.zahlungseingang`\n\n## Never write these — another flow or a tool owns them\n- `auftraege.fahrzeug` (owner: intent `auftrag-annehmen`)\n- `auftraege.kunde` (owner: intent `auftrag-annehmen`)\n- `auftraege.annahmedatum` (owner: intent `auftrag-annehmen`)\n- `auftraege.fertigstellungstermin` (owner: intent `auftrag-annehmen`)\n- `auftraege.kundenwunsch` (owner: intent `auftrag-annehmen`)\n- `auftraege.kilometerstand_annahme` (owner: intent `auftrag-annehmen`)\n- `auftraege.mechaniker` (owner: intent `auftrag-annehmen`)\n- `auftraege.notizen` (owner: intent `auftrag-annehmen`)\n- `auftraege.status` (owner: intent `auftrag-annehmen`)\n- `positionen.auftrag` (owner: intent `position-erfassen`)\n- `positionen.positionstyp` (owner: intent `position-erfassen`)\n- `positionen.menge` (owner: intent `position-erfassen`)\n- `positionen.mechaniker` (owner: intent `position-erfassen`)\n- `positionen.dauer_stunden` (owner: intent `position-erfassen`)\n- `positionen.teil` (owner: intent `position-erfassen`)\n- `positionen.einzelpreis` (owner: intent `position-erfassen`)\n- `positionen.bezeichnung` (owner: intent `position-erfassen`)\n- `rechnungen.auftrag` (owner: intent `rechnung-stellen`)\n- `rechnungen.kunde` (owner: intent `rechnung-stellen`)\n- `rechnungen.rechnungsdatum` (owner: intent `rechnung-stellen`)\n- `rechnungen.faelligkeit` (owner: intent `rechnung-stellen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    },
+    {
+      "slug": "auftrag-abholen",
+      "label": {
+        "de": "Fahrzeug übergeben",
+        "en": "Hand over vehicle"
+      },
+      "description": "Nach der Abholung setzt das Büro den abgerechneten Auftrag auf „Abgeholt“.",
+      "priority": "nice",
+      "writes": [
+        {
+          "entity": "auftraege",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "fixed:abgeholt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `auftrag-abholen` — Fahrzeug übergeben\nNach der Abholung setzt das Büro den abgerechneten Auftrag auf „Abgeholt“.\n\n## Your hook — import it, never rebuild what it owns\n`import { useAuftragAbholenFlow } from '@/lib/journey/flows/AuftragAbholen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `auftraege`: `{...flow.picks.auftraege.select} {...flow.pick('auftraege')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Abgerechneten Auftrag auswählen\n2. Auf „Abgeholt“ setzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `auftraege`:\n    - `status`: fixed value `abgeholt` — set it in the plan step's values, never ask\n\n## Reads\n- `auftraege` columns auftragsnummer, fahrzeug, kunde, status\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Übergabe zurücknehmen“ sets status=abgerechnet\n- shows: `auftraege.auftragsnummer`, `auftraege.status`\n\n## Never write these — another flow or a tool owns them\n- `auftraege.fahrzeug` (owner: intent `auftrag-annehmen`)\n- `auftraege.kunde` (owner: intent `auftrag-annehmen`)\n- `auftraege.annahmedatum` (owner: intent `auftrag-annehmen`)\n- `auftraege.fertigstellungstermin` (owner: intent `auftrag-annehmen`)\n- `auftraege.kundenwunsch` (owner: intent `auftrag-annehmen`)\n- `auftraege.kilometerstand_annahme` (owner: intent `auftrag-annehmen`)\n- `auftraege.mechaniker` (owner: intent `auftrag-annehmen`)\n- `auftraege.notizen` (owner: intent `auftrag-annehmen`)\n- `positionen.auftrag` (owner: intent `position-erfassen`)\n- `positionen.positionstyp` (owner: intent `position-erfassen`)\n- `positionen.menge` (owner: intent `position-erfassen`)\n- `positionen.mechaniker` (owner: intent `position-erfassen`)\n- `positionen.dauer_stunden` (owner: intent `position-erfassen`)\n- `positionen.teil` (owner: intent `position-erfassen`)\n- `positionen.einzelpreis` (owner: intent `position-erfassen`)\n- `positionen.bezeichnung` (owner: intent `position-erfassen`)\n- `rechnungen.auftrag` (owner: intent `rechnung-stellen`)\n- `rechnungen.kunde` (owner: intent `rechnung-stellen`)\n- `rechnungen.rechnungsdatum` (owner: intent `rechnung-stellen`)\n- `rechnungen.faelligkeit` (owner: intent `rechnung-stellen`)\n- `rechnungen.status` (owner: intent `rechnung-stellen`)\n- `rechnungen.zahlungseingang` (owner: intent `zahlung-erfassen`)\n- `auftraege.auftragsnummer` (owner: tool `auftragsnummer-vergeben`)\n- `positionen.gesamtpreis` (owner: tool `gesamtpreis-berechnen`)\n- `teilebestand.bestand` (owner: tool `bestand-abziehen`)\n- `rechnungen.rechnungsnummer` (owner: tool `rechnungsnummer-vergeben`)\n- `rechnungen.nettobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.mwst` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.bruttobetrag` (owner: tool `rechnungsbetraege-berechnen`)\n- `rechnungen.pdf` (owner: tool `rechnung-pdf-erzeugen`)\n"
+    }
+  ],
+  "public_pages": [],
+  "tools": [
+    {
+      "id": "auftragsnummer-vergeben",
+      "purpose": "Vergibt beim Anlegen eines Auftrags die fortlaufende Nummer pro Jahr im Muster A-JJJJ-NNN (höchste bereits vergebene Nummer des Annahmejahres plus 1, dreistellig)."
+    },
+    {
+      "id": "gesamtpreis-berechnen",
+      "purpose": "Berechnet beim Anlegen einer Position den Gesamtpreis als Menge mal Einzelpreis."
+    },
+    {
+      "id": "bestand-abziehen",
+      "purpose": "Zieht beim Anlegen einer Position vom Typ Teil die verbaute Menge vom Bestand des verwendeten Teils ab."
+    },
+    {
+      "id": "auftrag-in-arbeit-setzen",
+      "purpose": "Setzt beim Anlegen einer Position den zugehörigen Auftrag von Angenommen auf In Arbeit."
+    },
+    {
+      "id": "rechnungsnummer-vergeben",
+      "purpose": "Vergibt beim Anlegen einer Rechnung die fortlaufende Nummer pro Jahr im Muster R-JJJJ-NNN (höchste vergebene Nummer des Rechnungsjahres plus 1)."
+    },
+    {
+      "id": "rechnungsbetraege-berechnen",
+      "purpose": "Berechnet beim Anlegen einer Rechnung Netto, MwSt und Brutto aus den Positionen des Auftrags (Summe der Gesamtpreise, MwSt 19 Prozent)."
+    },
+    {
+      "id": "rechnung-pdf-erzeugen",
+      "purpose": "Erzeugt per Hand aus den Rechnungsdaten und den Positionen des Auftrags ein PDF und hängt es in das Feld Rechnung als PDF."
+    },
+    {
+      "id": "mindestbestand-mail",
+      "purpose": "Prüft täglich den Teilebestand und schickt dem Team eine Sammelmail mit allen Teilen, deren Bestand unter dem Mindestbestand liegt (Vergleich im Code, kein Schreibvorgang)."
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Rollen für Annahme, Mechaniker und Chef",
+      "feature": "user_roles"
+    },
+    {
+      "wish": "Kunden, Fahrzeuge, Mitarbeiter und Teile pflegen",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Listen und Suche über Kunden, Fahrzeuge und Aufträge",
+      "feature": "search_filter"
+    }
+  ],
+  "ownership": {
+    "auftraege": {
+      "fahrzeug": "intent:auftrag-annehmen",
+      "kunde": "intent:auftrag-annehmen",
+      "annahmedatum": "intent:auftrag-annehmen",
+      "fertigstellungstermin": "intent:auftrag-annehmen",
+      "kundenwunsch": "intent:auftrag-annehmen",
+      "kilometerstand_annahme": "intent:auftrag-annehmen",
+      "mechaniker": "intent:auftrag-annehmen",
+      "notizen": "intent:auftrag-annehmen",
+      "status": "tool:auftrag-in-arbeit-setzen",
+      "auftragsnummer": "tool:auftragsnummer-vergeben"
+    },
+    "positionen": {
+      "auftrag": "intent:position-erfassen",
+      "positionstyp": "intent:position-erfassen",
+      "menge": "intent:position-erfassen",
+      "mechaniker": "intent:position-erfassen",
+      "dauer_stunden": "intent:position-erfassen",
+      "teil": "intent:position-erfassen",
+      "einzelpreis": "intent:position-erfassen",
+      "bezeichnung": "intent:position-erfassen",
+      "gesamtpreis": "tool:gesamtpreis-berechnen"
+    },
+    "rechnungen": {
+      "auftrag": "intent:rechnung-stellen",
+      "kunde": "intent:rechnung-stellen",
+      "rechnungsdatum": "intent:rechnung-stellen",
+      "faelligkeit": "intent:rechnung-stellen",
+      "status": "intent:zahlung-erfassen",
+      "zahlungseingang": "intent:zahlung-erfassen",
+      "rechnungsnummer": "tool:rechnungsnummer-vergeben",
+      "nettobetrag": "tool:rechnungsbetraege-berechnen",
+      "mwst": "tool:rechnungsbetraege-berechnen",
+      "bruttobetrag": "tool:rechnungsbetraege-berechnen",
+      "pdf": "tool:rechnung-pdf-erzeugen"
+    },
+    "teilebestand": {
+      "bestand": "tool:bestand-abziehen"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Offene Aufträge nach Status (angenommen, in Arbeit, fertig)",
+      "Aufträge je zuständigem Mechaniker",
+      "Aufträge mit überschrittenem Fertigstellungstermin",
+      "Teile unter Mindestbestand",
+      "Offene Rechnungen und Fälligkeiten",
+      "Fahrzeuge mit bald fälliger HU"
+    ],
+    "hints": [
+      "Mechaniker sehen vor allem ihre eigenen Aufträge",
+      "Teile mit Bestand unter Mindestbestand hervorheben",
+      "Offene Rechnungen nach Fälligkeit sortieren"
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}
